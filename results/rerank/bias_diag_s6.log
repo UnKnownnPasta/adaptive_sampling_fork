@@ -1,0 +1,9 @@
+uniform@32  all pixels: mean z2 3.065  frac z2>9 0.1217
+uniform@64  all pixels: mean z2 1.853  frac z2>9 0.0470
+pooled@64   all pixels: mean z2 2.645  frac z2>9 0.0956
+by pooled's ray count (same pixels for each sampler); signed err in units of its standard error
+    0-20   rays (0.029 of image):  pooled@64 z2 5.22 err -1.63se  uniform@32 z2 3.24 err -1.19se  uniform@64 z2 1.95 err -1.42se
+   20-40   rays (0.342 of image):  pooled@64 z2 3.44 err -3.36se  uniform@32 z2 3.20 err +0.39se  uniform@64 z2 1.91 err +1.55se
+   40-80   rays (0.505 of image):  pooled@64 z2 2.30 err -2.60se  uniform@32 z2 3.14 err -1.06se  uniform@64 z2 1.89 err -0.33se
+   80-200  rays (0.089 of image):  pooled@64 z2 1.31 err +0.53se  uniform@32 z2 2.65 err -1.15se  uniform@64 z2 1.64 err -2.17se
+  200-max  rays (0.036 of image):  pooled@64 z2 1.08 err +0.64se  uniform@32 z2 1.62 err +0.55se  uniform@64 z2 1.27 err +0.40se

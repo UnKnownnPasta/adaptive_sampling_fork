@@ -38,6 +38,7 @@ def _person_b(variant):
 METHODS = {
     "uniform": lambda sc, name, b, s: sm.uniform(sc, b, s),
     "pooled": lambda sc, name, b, s: sm.pooled(sc, b, s),
+    "pooled_1shot": lambda sc, name, b, s: sm.pooled(sc, b, s, rounds=1),
     "pooled_display": lambda sc, name, b, s: sm.pooled(sc, b, s, target="display"),
     "sigma_over_n": lambda sc, name, b, s: sm.sigma_over_n(sc, b, s),
     "safe_abs": _person_b("safe_abs"),
