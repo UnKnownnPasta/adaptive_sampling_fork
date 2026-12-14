@@ -63,7 +63,7 @@ def panels(scene, budget):
 def ratio_plot():
     rows = list(csv.DictReader(open(f"{D}/summary.csv")))
     scenes = sorted({r["scene"] for r in rows})
-    methods = [m for m in ["pooled", "sigma_over_n", "safe_abs", "safe", "naive", "oracle"]
+    methods = [m for m in ["pooled", "pooled_display", "sigma_over_n", "safe_abs", "safe", "naive", "oracle"]
                if any(r["method"] == m for r in rows)]
     fig, ax = plt.subplots(1, len(scenes), figsize=(5 * len(scenes), 4), sharey=True)
     for a, s in zip(np.atleast_1d(ax), scenes):
