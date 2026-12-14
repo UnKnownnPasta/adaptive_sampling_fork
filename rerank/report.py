@@ -270,7 +270,7 @@ def build():
     order = sorted([m for m in METHODS if m not in ("uniform", "oracle")], key=lambda m: agg(m))
     rows = [["Rank", "Method", "Error vs uniform (same rays)", "Error vs uniform (same time)", "Runs won vs uniform",
              "Brightness right?", "PNG error vs uniform"]]
-    bias_word = {"pooled": "yes (tiny S6 dip, see 4)", "pooled_1shot": "yes, by construction",
+    bias_word = {"pooled": "yes (tiny S6 dip, see 4)", "pooled_1shot": "yes, by construction (checked)",
                  "safe_abs": "no: 2-8% too dark", "naive": "no: 11-34% too dark", "safe": "no: 9-32% too bright",
                  "sigma_over_n": "yes", "pooled_display": "yes"}
     bold = []
@@ -345,7 +345,9 @@ def build():
             "a firefly in one pixel raises its neighbours' noise estimates, they get more rays, some of those land "
             "back on the pixel and dilute it. The one-shot version decides every pixel's rays from its neighbours' "
             "trial rays only, before any of its own extra rays exist, so this cannot happen. It is unbiased by "
-            "construction, apart from one pixel's 1-in-120,000 share in the global normalising factor.", B))
+            "construction, apart from one pixel's 1-in-120,000 share in the global normalising factor. "
+            + ("<b>Measured: every group stays within +-2 standard errors, just like uniform</b>, so it is the "
+               "version we recommend; it gives up about 2 points of gain for it." if d1 else ""), B))
 
     # ---- PNG caveat
     st.append(Paragraph("5. The caveat: what you see in the PNG", H2))
@@ -380,12 +382,15 @@ def build():
     # ---- verdict
     st.append(Paragraph("7. Verdict", H2))
     st.append(Paragraph(
-        f"<b>Ranking on S5-S7 (stored image error):</b> 1. Pooled (new), 2. Person B's safe_abs (but biased dark), "
-        f"3. sigma/n revision, 4. Person B's naive, 5. Person B's safe. "
-        f"The new sampler's average error is {agg('pooled'):.3f} of uniform's (oracle ceiling {agg('oracle'):.3f}), it "
-        f"wins {wp}/{np_} paired runs, it holds at equal time ({agg('pooled', 'eq_time_ratio'):.3f}), and it gets the "
-        "brightness right. "
-        + (f"The strictly unbiased one-shot version averages {agg('pooled_1shot'):.3f} and wins {w}/{n}. " if
+        "<b>Ranking on S5-S7 (stored image error):</b> 1. Pooled 4-round (new; tiny bias in S6 shadows), "
+        + ("2. Pooled one-shot (new; unbiased, <b>recommended</b>), 3. Person B's safe_abs (biased dark), "
+           "4. sigma/n revision, 5. Person B's naive, 6. Person B's safe. " if has("pooled_1shot") else
+           "2. Person B's safe_abs (biased dark), 3. sigma/n revision, 4. Person B's naive, 5. Person B's safe. ")
+        + f"The 4-round sampler's average error is {agg('pooled'):.3f} of uniform's (oracle ceiling "
+        f"{agg('oracle'):.3f}); it wins {wp}/{np_} paired runs and holds at equal time "
+        f"({agg('pooled', 'eq_time_ratio'):.3f}). "
+        + (f"The strictly unbiased one-shot version averages {agg('pooled_1shot'):.3f} (equal time "
+           f"{agg('pooled_1shot', 'eq_time_ratio'):.3f}) and also wins {w}/{n}. " if
            has("pooled_1shot") else "")
         + "That is a definitive yes for the question 'does adaptive sampling beat uniform on these scenes?', in the "
         "quantity the renderer is built to estimate. It is a no for 'does the PNG look clearly better?', and the "

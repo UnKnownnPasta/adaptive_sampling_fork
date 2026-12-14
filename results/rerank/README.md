@@ -6,7 +6,7 @@ Code: `rerank/` (nothing in `renderer/`, `scenes/` or `sampler/` was modified; P
 ## Verdict
 
 **Yes, adaptive sampling beats uniform on S5-S7 unmistakably, in the error the renderer stores (linear radiance):**
-the new `pooled` sampler wins **45 out of 45** paired runs (3 scenes x 3 budgets x 5 test seeds), every 95% interval
+the new `pooled` sampler (4-round, and its strictly unbiased one-shot version, which we recommend) wins **45 out of 45** paired runs (3 scenes x 3 budgets x 5 test seeds), every 95% interval
 is far from 1.0, the image is unbiased, and the win holds at equal wall-clock time.
 
 | Scene | RMSE / uniform RMSE, equal rays (32 / 64 / 128 spp) | Equal time (64 spp) | Best possible (oracle) |
@@ -29,12 +29,13 @@ paths), and makes the linear error much worse. So: a better physical estimate, n
 
 | Rank | Method | Mean ratio, equal rays | Mean ratio, equal time | Cells won on every seed | Seed wins | Image brightness vs reference |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **pooled** (new) | **0.803** | **0.816** | 9/9 | 45/45 | unbiased (within +-0.2%) |
-| 2 | safe_abs (Person B) | 0.841 | 0.856 | 7/9 | 41/45 | **2-8% too dark** at 64-128 spp |
-| 3 | sigma_over_n (revision branch) | 0.984 | 0.984 | 5/9 | 31/45 | unbiased |
-| 4 | naive (Person B) | 1.250 | 1.280 | 0/9 | 6/45 | 11-34% too dark |
-| 5 | safe (Person B) | 1.344 | 1.373 | 1/9 | 11/45 | 9-32% too bright |
-| 6 | pooled_display (new, PNG-targeted) | 1.452 | 1.494 | 0/9 | 0/45 | unbiased |
+| 1 | **pooled** (new, 4 rounds) | **0.803** | **0.816** | 9/9 | 45/45 | whole image within +-0.2%; small local dip in S6 shadows (see bias check) |
+| 2 | **pooled_1shot** (new, recommended) | **0.825** | **0.837** | 9/9 | 45/45 | unbiased by construction, checked |
+| 3 | safe_abs (Person B) | 0.841 | 0.856 | 7/9 | 41/45 | **2-8% too dark** at 64-128 spp |
+| 4 | sigma_over_n (revision branch) | 0.984 | 0.984 | 5/9 | 31/45 | unbiased |
+| 5 | naive (Person B) | 1.250 | 1.280 | 0/9 | 6/45 | 11-34% too dark |
+| 6 | safe (Person B) | 1.344 | 1.373 | 1/9 | 11/45 | 9-32% too bright |
+| 7 | pooled_display (new, PNG-targeted) | 1.452 | 1.494 | 0/9 | 0/45 | unbiased |
 | - | oracle (ceiling, not a method) | 0.785 | 0.791 | 9/9 | 45/45 | unbiased |
 
 Full per-cell tables with 95% intervals: [`ranking.md`](ranking.md) (linear) and
@@ -61,7 +62,7 @@ Measured directly with the reference noise (`mean(sigma_ref^2 / n)` predicts eac
 
 ## What `pooled` does (rerank/samplers.py)
 
-- 8 spp pilot everywhere, then 4 rounds; **every ray is kept** in the image.
+- 8 spp pilot everywhere, then 4 rounds (`pooled`) or a single round (`pooled_1shot`); **every ray is kept** in the image.
 - Per pixel noise sigma is estimated **from the neighbours only** (the pixel's own samples are left out), from the
   smallest square window that holds >= 1024 samples. It starts wide (about 11x11 when each pixel has 8 samples) and
   tightens as rays accumulate. Leaving the pixel out means how many rays it gets does not depend on its own values,
@@ -74,10 +75,38 @@ Measured directly with the reference noise (`mean(sigma_ref^2 / n)` predicts eac
 
 ## Bias check
 
-BIAS_TABLE
+Ten extra runs per method at 64 spp (seeds 5000-5009), averaged and compared with the reference
+([`bias_check.csv`](bias_check.csv)). Uniform is the control: it is unbiased by construction, so its numbers show how much
+10 heavy-tailed runs wobble on their own (mean z^2 is ~1 only for light-tailed noise).
+
+| Scene | Whole-image brightness: uniform / pooled / safe_abs | Per-pixel mean z^2: uniform / pooled / safe_abs |
+| --- | --- | --- |
+| S5 | +0.00% / -0.05% / **-2.19%** | 2.43 / 2.63 / 2.80 |
+| S6 | +0.16% / -0.14% / **-6.79%** | 1.86 / 2.61 / 2.67 |
+| S7 | +0.02% / +0.00% / -0.32% | 1.95 / 1.95 / 1.99 |
+
+S6 closer look ([`bias_diag_s6.log`](bias_diag_s6.log), [`bias_diag_s6_1shot.log`](bias_diag_s6_1shot.log),
+`rerank/bias_diag_s6.py`): pixels grouped by how many rays pooled gave them; mean signed error of each group in units of
+its standard error (|value| <~ 2 is noise).
+
+| Rays received | Share | pooled 4-round | pooled one-shot | uniform 32 spp | uniform 64 spp |
+| --- | --- | --- | --- | --- | --- |
+| 0-20 | 3% | -1.6 | -0.8 | -1.2 | -1.4 |
+| 20-40 | 34% | **-3.4** | -0.6 | +0.4 | +1.6 |
+| 40-80 | 50% | **-2.6** | -0.5 | -1.1 | -0.3 |
+| 80-200 | 9% | +0.5 | +0.7 | -1.1 | -2.2 |
+| 200+ | 4% | +0.6 | +1.8 | +0.6 | +0.4 |
+
+Most of pooled's extra z^2 is the heavy-tail effect of giving those pixels fewer rays (uniform at 32 spp shows the same).
+But the 4-round version also has a small real darkening in the pixels it starves: across rounds, a firefly in one pixel
+raises its neighbours' sigma estimates, they get more rays, some land back on it and dilute it. The one-shot version
+decides each pixel's rays from its neighbours' pilot rays only, so its count is independent of its own samples (up to one
+pixel's share in the global normaliser): unbiased by construction, and the check agrees. It costs ~2 points of gain
+(0.825 vs 0.803), so **`pooled_1shot` is the recommended default**.
 
 ## Figures
 
+- [`report.pdf`](report.pdf): plain-language write-up of everything here, built by `python -m rerank.report`.
 - [`fig_ratio.png`](fig_ratio.png): RMSE ratio vs uniform per budget, all methods, 95% intervals.
 - [`fig_s5_64.png`](fig_s5_64.png), [`fig_s6_64.png`](fig_s6_64.png), [`fig_s7_64.png`](fig_s7_64.png): reference,
   uniform, sigma_over_n and pooled at 64 spp; their error maps; where the rays went.
