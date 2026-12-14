@@ -1,6 +1,6 @@
 """Is `pooled` unbiased? Render K independent runs, average them, and compare to the reference
 pixel by pixel. For an unbiased sampler, z = (mean_K - ref) / sqrt(var(mean_K) + var(ref)) is ~N(0,1),
-so mean(z^2) ~ 1. Uniform (unbiased by construction) is run the same way as the control.
+so mean(z^2) ~ 1 (a bit above 1 with few runs). Person B's safe_abs is included. Uniform (unbiased by construction) is run the same way as the control.
 
     python -m rerank.bias_check s7 32 12
 Appends to results/rerank/bias_check.csv.
@@ -27,9 +27,12 @@ def main(name, budget, K):
     ref, var_ref_c, spp_ref = load_reference(name)
     sc = Scene(SCENES[name])
     rows = []
-    for meth in ("uniform", "pooled"):
-        fn = sm.uniform if meth == "uniform" else sm.pooled
-        imgs = np.stack([fn(sc, budget, 5000 + k)[0].astype(np.float64) for k in range(K)])
+    from sampler import samplers as pb
+    fns = {"uniform": lambda k: sm.uniform(sc, budget, 5000 + k),
+           "pooled": lambda k: sm.pooled(sc, budget, 5000 + k),
+           "safe_abs": lambda k: pb.adaptive(SCENES[name], budget, 5000 + k, safe=True, relative=False)}
+    for meth, fn in fns.items():
+        imgs = np.stack([fn(k)[0].astype(np.float64) for k in range(K)])
         mean = imgs.mean(0)
         var_mean = imgs.var(0, ddof=1) / K
         z2 = (mean - ref) ** 2 / (var_mean + var_ref_c / spp_ref + 1e-30)
