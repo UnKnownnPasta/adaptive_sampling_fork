@@ -105,6 +105,38 @@ def pooled_sigma(S, S2, N, pool_target, leave_self_out=True):
     return np.sqrt(np.maximum(out, 0.0))
 
 
+def pooled_display_sigma(S, S2, N, pool_target, avg_spp, leave_self_out=True):
+    """Per-pixel weight for the error of the DISPLAYED image (clip, then gamma 1/2.2).
+    Delta method per channel: display noise ~ g'(mu_c) * sigma_c, with g' = 0 once mu >= 1 (clipped
+    to white: noise there is invisible) and mu kept above its own noise level sigma_c/sqrt(avg_spp)
+    so dark pixels do not get an infinite weight. mu and sigma both come from the neighbours only."""
+    n = np.maximum(N, 2)[..., None].astype(np.float64)
+    v = np.where((N >= 2)[..., None], np.maximum(0.0, (S2 - S * S / n) / (n - 1)), 0.0)
+    dof = np.maximum(N - 1, 0).astype(np.float64)
+    var = np.full(S.shape, np.nan)
+    for r in RADII:
+        A = np.stack([box_sum(dof * v[..., c], r) for c in range(3)], -1)
+        C = box_sum(dof, r)
+        if leave_self_out:
+            A = A - (dof[..., None] * v)
+            C = C - dof
+        take = np.isnan(var[..., 0]) & (C >= pool_target)
+        var[take] = A[take] / C[take][:, None]
+        if not np.isnan(var[..., 0]).any():
+            break
+    rest = np.isnan(var[..., 0])
+    if rest.any():
+        var[rest] = (dof[..., None] * v).sum((0, 1)) / max(dof.sum(), 1.0)
+    # mean from the 3x3 ring (edges in colour are sharp; the mean is far less noisy than the variance)
+    Ns = box_sum(N.astype(np.float64), 1) - (N if leave_self_out else 0)
+    mu = np.stack([box_sum(S[..., c], 1) - (S[..., c] if leave_self_out else 0) for c in range(3)], -1)
+    mu = mu / np.maximum(Ns, 1.0)[..., None]
+    sig = np.sqrt(np.maximum(var, 0.0))
+    mu_eff = np.maximum(mu, 0.0) + sig / np.sqrt(float(avg_spp))
+    gp = np.where(mu < 1.0, (1 / 2.2) * np.maximum(mu_eff, 1e-4) ** (1 / 2.2 - 1.0), 0.0)
+    return np.sqrt(np.mean((gp * sig) ** 2, axis=2))
+
+
 # ------------------------------------------------------------------------- samplers
 
 
@@ -115,7 +147,9 @@ def uniform(scene, avg_spp, seed):
 
 
 def pooled(scene, avg_spp, seed, pilot=8, rounds=4, pool_target=1024, leave_self_out=True,
-           return_acc=False):
+           target="linear", return_acc=False):
+    """target='linear' minimises RMSE of the stored (linear) image; target='display' minimises
+    RMSE of the gamma-2.2 PNG."""
     acc = Acc(scene)
     total = int(avg_spp) * P
     pilot = int(min(pilot, max(1, avg_spp // 4)))
@@ -124,10 +158,13 @@ def pooled(scene, avg_spp, seed, pilot=8, rounds=4, pool_target=1024, leave_self
         remaining = total - int(acc.N.sum())
         if remaining <= 0:
             break
-        sig = pooled_sigma(acc.S, acc.S2, acc.N, pool_target, leave_self_out)
+        if target == "display":
+            sig = pooled_display_sigma(acc.S, acc.S2, acc.N, pool_target, avg_spp, leave_self_out)
+        else:
+            sig = pooled_sigma(acc.S, acc.S2, acc.N, pool_target, leave_self_out)
         # best final allocation given what we know now, with what is already spent as the floor
-        target = waterfill(sig, acc.N.astype(np.float64), float(total))
-        want = np.maximum(target - acc.N, 0.0)
+        goal = waterfill(sig, acc.N.astype(np.float64), float(total))
+        want = np.maximum(goal - acc.N, 0.0)
         # this round spends an equal share of what is left (last round spends all of it)
         spend = remaining if k == rounds - 1 else remaining // (rounds - k)
         if want.sum() <= 0:
