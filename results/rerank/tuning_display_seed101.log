@@ -1,0 +1,14 @@
+# pooled target=linear vs target=display, tuning seed 101; ratios vs uniform at the same seed
+# (lin = linear RMSE ratio, disp = displayed gamma-2.2 PNG RMSE ratio)
+s5 B=32 linear   lin 0.8646  disp 1.0166
+s5 B=32 display  lin 1.1936  disp 0.9814
+s5 B=64 linear   lin 0.8642  disp 1.0310
+s5 B=64 display  lin 1.4357  disp 0.9779
+s6 B=32 linear   lin 0.6459  disp 0.9819
+s6 B=32 display  lin 1.3339  disp 0.9884
+s6 B=64 linear   lin 0.6574  disp 1.0341
+s6 B=64 display  lin 1.7493  disp 1.0094
+s7 B=32 linear   lin 0.9127  disp 1.0167
+s7 B=32 display  lin 1.0175  disp 0.9619
+s7 B=64 linear   lin 0.9103  disp 1.0134
+s7 B=64 display  lin 1.0691  disp 0.9559

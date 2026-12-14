@@ -1,0 +1,37 @@
+s5 B=64 tgt=  256 R=1  pred 0.8919  meas 0.9046  max n 973  11.4s
+s5 B=64 tgt=  256 R=2  pred 0.8727  meas 0.8861  max n 1399  11.5s
+s5 B=64 tgt=  256 R=4  pred 0.8690  meas 0.8750  max n 1416  11.5s
+s5 B=64 tgt= 1024 R=1  pred 0.8693  meas 0.8817  max n 635  11.4s
+s5 B=64 tgt= 1024 R=2  pred 0.8544  meas 0.8684  max n 1342  11.3s
+s5 B=64 tgt= 1024 R=4  pred 0.8519  meas 0.8642  max n 1354  11.6s
+s5 B=64 tgt= 4096 R=1  pred 0.8728  meas 0.8813  max n 421  11.3s
+s5 B=64 tgt= 4096 R=2  pred 0.8540  meas 0.8652  max n 1073  12.1s
+s5 B=64 tgt= 4096 R=4  pred 0.8514  meas 0.8611  max n 1290  20.3s
+s6 B=64 tgt=  256 R=1  pred 0.7951  meas 0.8191  max n 1361  21.0s
+s6 B=64 tgt=  256 R=2  pred 0.7290  meas 0.7143  max n 1552  21.6s
+s6 B=64 tgt=  256 R=4  pred 0.7124  meas 0.6798  max n 1594  21.3s
+s6 B=64 tgt= 1024 R=1  pred 0.6758  meas 0.6990  max n 1037  21.2s
+s6 B=64 tgt= 1024 R=2  pred 0.6473  meas 0.6655  max n 1437  21.4s
+s6 B=64 tgt= 1024 R=4  pred 0.6443  meas 0.6574  max n 1452  21.4s
+s6 B=64 tgt= 4096 R=1  pred 0.6549  meas 0.6796  max n 660  21.3s
+s6 B=64 tgt= 4096 R=2  pred 0.6290  meas 0.6566  max n 1193  21.3s
+s6 B=64 tgt= 4096 R=4  pred 0.6255  meas 0.6433  max n 1357  21.4s
+s7 B=64 tgt=  256 R=1  pred 0.9103  meas 0.9145  max n 224  10.0s
+s7 B=64 tgt=  256 R=2  pred 0.9038  meas 0.9104  max n 280  10.4s
+s7 B=64 tgt=  256 R=4  pred 0.9034  meas 0.9062  max n 276  10.3s
+s7 B=64 tgt= 1024 R=1  pred 0.9194  meas 0.9244  max n 187  10.0s
+s7 B=64 tgt= 1024 R=2  pred 0.9072  meas 0.9133  max n 236  10.1s
+s7 B=64 tgt= 1024 R=4  pred 0.9066  meas 0.9103  max n 270  10.3s
+s7 B=64 tgt= 4096 R=1  pred 0.9348  meas 0.9431  max n 112  10.0s
+s7 B=64 tgt= 4096 R=2  pred 0.9196  meas 0.9256  max n 215  10.1s
+s7 B=64 tgt= 4096 R=4  pred 0.9160  meas 0.9186  max n 223  10.2s
+mean predicted ratio over S5-S7:
+(4096, 4) [0.8514 0.6255 0.916 ] 0.7976
+(4096, 2) [0.854  0.629  0.9196] 0.8009
+(1024, 4) [0.8519 0.6443 0.9066] 0.8009
+(1024, 2) [0.8544 0.6473 0.9072] 0.803
+(4096, 1) [0.8728 0.6549 0.9348] 0.8208
+(1024, 1) [0.8693 0.6758 0.9194] 0.8215
+(256, 4) [0.869  0.7124 0.9034] 0.8283
+(256, 2) [0.8727 0.729  0.9038] 0.8352
+(256, 1) [0.8919 0.7951 0.9103] 0.8658
