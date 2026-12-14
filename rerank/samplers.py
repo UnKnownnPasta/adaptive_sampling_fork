@@ -114,7 +114,7 @@ def uniform(scene, avg_spp, seed):
     return acc.image(), acc.N.astype(np.int32)
 
 
-def pooled(scene, avg_spp, seed, pilot=8, rounds=3, pool_target=1024, leave_self_out=True,
+def pooled(scene, avg_spp, seed, pilot=8, rounds=4, pool_target=1024, leave_self_out=True,
            return_acc=False):
     acc = Acc(scene)
     total = int(avg_spp) * P
